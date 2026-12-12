@@ -25,6 +25,8 @@ model User {
   emailVerified   DateTime?
   image           String?
   passwordHash    String?
+  resumeText      String?          @db.Text
+  resumeFileName  String?
   accounts        Account[]
   sessions        Session[]
   jobApplications JobApplication[]
@@ -81,6 +83,8 @@ model JobApplication {
   jobUrl    String?
   appliedAt DateTime          @default(now())
   notes     String?
+  jobDescription String?         @db.Text
+  coverLetter    String?         @db.Text
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
