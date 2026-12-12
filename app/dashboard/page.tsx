@@ -7,6 +7,7 @@ import { logoutUser } from "@/lib/auth-actions";
 import { prisma } from "@/lib/prisma";
 import { AddApplicationForm } from "./add-application-form";
 import { ApplicationRow } from "./application-row";
+import { ResumeImport } from "./resume-import";
 
 async function DashboardContent() {
   const session = await auth();
@@ -17,6 +18,10 @@ async function DashboardContent() {
   const applications = await prisma.jobApplication.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: "desc" },
+  });
+  const resume = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { resumeFileName: true },
   });
 
   const stats = [
@@ -85,6 +90,8 @@ async function DashboardContent() {
 
       <AddApplicationForm />
 
+      <ResumeImport fileName={resume?.resumeFileName ?? null} />
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
           Your applications ({applications.length})
@@ -108,6 +115,8 @@ async function DashboardContent() {
                   salary: application.salary,
                   jobUrl: application.jobUrl,
                   notes: application.notes,
+                  jobDescription: application.jobDescription,
+                  coverLetter: application.coverLetter,
                   appliedAtLabel: application.appliedAt.toLocaleDateString(
                     "en-US",
                     { month: "short", day: "numeric", year: "numeric" }
