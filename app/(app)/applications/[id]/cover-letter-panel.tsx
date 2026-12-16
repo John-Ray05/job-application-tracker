@@ -1,162 +1,22 @@
 "use client";
 
-import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import type { ApplicationStatus } from "@/app/generated/prisma/enums";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { useToast } from "@/app/components/toast";
 import { grantAiConsent } from "@/lib/account-actions";
-import { deleteJobApplication, updateJobApplicationStatus } from "@/lib/application-actions";
-import { APPLICATION_STATUS_OPTIONS, getStatusMeta } from "@/lib/application-status";
 import { draftCoverLetter, saveCoverLetterDraft, type CoverLetterActionState } from "@/lib/career-actions";
 import { COVER_LETTER_MAX, JOB_DESCRIPTION_MAX, JOB_DESCRIPTION_MIN } from "@/lib/limits";
 
 export type AiConsentStatus = "granted" | "none" | "unavailable";
 
-type ApplicationRowProps = {
-  application: {
-    id: string;
-    company: string;
-    role: string;
-    status: ApplicationStatus;
-    location: string | null;
-    salary: string | null;
-    jobUrl: string | null;
-    notes: string | null;
-    jobDescription: string | null;
-    coverLetter: string | null;
-    appliedAtLabel: string;
-  };
-  aiConsent: AiConsentStatus;
-  hasResume: boolean;
-};
-
-export function ApplicationRow({ application, aiConsent, hasResume }: ApplicationRowProps) {
-  const showToast = useToast();
-  const [isPending, startTransition] = useTransition();
-  const [optimisticStatus, setOptimisticStatus] = useOptimistic(application.status);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [showDraft, setShowDraft] = useState(false);
-  const statusMeta = getStatusMeta(optimisticStatus);
-  const title = `${application.role} at ${application.company}`;
-
-  function changeStatus(next: ApplicationStatus) {
-    startTransition(async () => {
-      setOptimisticStatus(next);
-      const result = await updateJobApplicationStatus(application.id, next);
-      if (result.ok) {
-        showToast(`Status updated to ${getStatusMeta(next).label}.`, "success");
-      } else {
-        // The optimistic value reverts automatically when the transition ends.
-        showToast(result.error, "error");
-      }
-    });
-  }
-
-  function confirmAndDelete() {
-    startTransition(async () => {
-      const result = await deleteJobApplication(application.id);
-      setConfirmDelete(false);
-      showToast(result.ok ? `Deleted ${title}.` : result.error, result.ok ? "success" : "error");
-    });
-  }
-
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs transition sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{application.role}</h3>
-          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusMeta.badgeClass}`}>
-            {statusMeta.label}
-          </span>
-        </div>
-
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-800 dark:text-zinc-200">{application.company}</span>
-          {application.location ? ` · ${application.location}` : ""}
-          {application.salary ? ` · ${application.salary}` : ""}
-          {` · Added ${application.appliedAtLabel}`}
-        </p>
-
-        {application.notes && (
-          <p className="whitespace-pre-line text-sm text-zinc-500 dark:text-zinc-400">{application.notes}</p>
-        )}
-
-        {application.jobUrl && (
-          <a
-            href={application.jobUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block text-xs font-medium text-zinc-700 underline underline-offset-4 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
-          >
-            View job posting<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
-      </div>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-expanded={showDraft}
-          onClick={() => setShowDraft((show) => !show)}
-          className="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-800 transition hover:bg-violet-100 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-950/70"
-        >
-          ✨ AI cover letter
-        </button>
-        <select
-          aria-label={`Status for ${title}`}
-          value={optimisticStatus}
-          disabled={isPending}
-          onChange={(event) => changeStatus(event.target.value as ApplicationStatus)}
-          className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-900 outline-none focus:border-zinc-900 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-        >
-          {APPLICATION_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={() => setConfirmDelete(true)}
-          aria-label={`Delete ${title}`}
-          className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-        >
-          Delete
-        </button>
-      </div>
-
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Delete this application?"
-        confirmLabel="Delete application"
-        pendingLabel="Deleting..."
-        pending={isPending}
-        onConfirm={confirmAndDelete}
-        onCancel={() => setConfirmDelete(false)}
-      >
-        <p>
-          <strong className="text-zinc-900 dark:text-zinc-100">{title}</strong> will be permanently deleted, including its
-          notes, job description, and cover letter draft. This can&apos;t be undone.
-        </p>
-      </ConfirmDialog>
-
-      {showDraft && (
-        <CoverLetterPanel application={application} initialConsent={aiConsent} hasResume={hasResume} />
-      )}
-    </div>
-  );
-}
-
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
 
-function CoverLetterPanel({
+export function CoverLetterPanel({
   application,
   initialConsent,
   hasResume,
 }: {
-  application: ApplicationRowProps["application"];
+  application: { id: string; jobDescription: string | null; coverLetter: string | null };
   initialConsent: AiConsentStatus;
   hasResume: boolean;
 }) {
@@ -234,7 +94,7 @@ function CoverLetterPanel({
   const jdLength = jobDescription.trim().length;
 
   return (
-    <div className="w-full border-t border-zinc-200 pt-4 dark:border-zinc-800 sm:basis-full">
+    <div>
       {consent === "unavailable" ? (
         <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
           AI drafting is temporarily unavailable. Please try again later.
@@ -269,7 +129,7 @@ function CoverLetterPanel({
           className="space-y-3"
         >
           {!hasResume && (
-            <p className="text-sm text-amber-800 dark:text-amber-300">Import your resume above before drafting a letter.</p>
+            <p className="text-sm text-amber-800 dark:text-amber-300">Import your resume in Settings before drafting a letter.</p>
           )}
           <input type="hidden" name="applicationId" value={application.id} />
           <div className="flex items-baseline justify-between gap-2">
@@ -306,7 +166,7 @@ function CoverLetterPanel({
             disabled={drafting || jdLength < JOB_DESCRIPTION_MIN || !hasResume}
             className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-600 disabled:opacity-60"
           >
-            {drafting ? "Drafting... (up to 30 seconds)" : letter ? "Redraft cover letter" : "Draft cover letter"}
+            {drafting ? <DraftingLabel /> : letter ? "Redraft cover letter" : "Draft cover letter"}
           </button>
         </form>
       )}
@@ -367,5 +227,20 @@ function CoverLetterPanel({
         <p>You&apos;ve edited this letter. A new AI draft will replace your edits. Copy them first if you want to keep them.</p>
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** FE-07: shows elapsed time so a slow AI response doesn't look frozen. */
+function DraftingLabel() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const interval = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(interval);
+  }, []);
+  return (
+    <span aria-live="off">
+      Drafting… {seconds}s <span className="opacity-75">(usually under 15s)</span>
+    </span>
   );
 }

@@ -5,7 +5,9 @@ import { AuthError, CredentialsSignin } from "next-auth";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
 import { genericErrorMessage, reportError } from "@/lib/errors";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword, newPasswordSchema } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { sanitizeCallbackUrl } from "@/lib/safe-redirect";
 import { RATE_LIMITS, consumeRateLimit, currentClientIp, formatRetryAfter } from "@/lib/rate-limit";
 
 export type AuthActionState = {
@@ -13,8 +15,6 @@ export type AuthActionState = {
   /** Non-secret submitted values, returned on failure so the form keeps them. Never includes the password. */
   values?: { name?: string; email?: string };
 } | null;
-
-const BCRYPT_MAX_BYTES = 72;
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
@@ -24,22 +24,8 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters.").max(80, "Name must be 80 characters or fewer."),
   email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters.")
-    // bcrypt ignores everything after 72 bytes, so longer passwords would be silently truncated.
-    .refine((value) => new TextEncoder().encode(value).length <= BCRYPT_MAX_BYTES, "Password must be 72 bytes or fewer (about 72 characters)."),
+  password: newPasswordSchema,
 });
-
-function sanitizeCallbackUrl(rawUrl: FormDataEntryValue | string | null | undefined): string {
-  if (typeof rawUrl !== "string") {
-    return "/dashboard";
-  }
-  if (rawUrl.startsWith("/") && !rawUrl.startsWith("//") && !rawUrl.startsWith("/\\")) {
-    return rawUrl;
-  }
-  return "/dashboard";
-}
 
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -101,6 +87,9 @@ export async function registerUser(
   }
 
   const { name, email, password } = parsed.data;
+  if (await isBreachedPassword(password)) {
+    return { error: BREACHED_PASSWORD_MESSAGE, values };
+  }
 
   try {
     const existingUser = await prisma.user.findUnique({

@@ -2,21 +2,24 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { enabledOAuthProviders } from "@/auth";
 import { OAuthButtons } from "@/app/components/oauth-buttons";
+import { sanitizeCallbackUrl } from "@/lib/safe-redirect";
 import { LoginForm } from "./login-form";
 
 type LoginPageProps = {
-  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string; notice?: string }>;
 };
 
 async function LoginContent({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const callbackUrl =
-    params.callbackUrl && params.callbackUrl.startsWith("/") && !params.callbackUrl.startsWith("//")
-      ? params.callbackUrl
-      : "/dashboard";
+  const callbackUrl = sanitizeCallbackUrl(params.callbackUrl);
 
   return (
     <div className="space-y-5">
+      {params.notice === "password-changed" && (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+          Your password was changed. Sign in with your new password.
+        </p>
+      )}
       <LoginForm callbackUrl={callbackUrl} oauthError={params.error} />
       <OAuthButtons
         googleEnabled={enabledOAuthProviders.google}
