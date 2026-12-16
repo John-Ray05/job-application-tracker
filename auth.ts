@@ -108,6 +108,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/login",
   },
   providers,
+  events: {
+    // Google and GitHub have already confirmed the address of an account they sign in.
+    async linkAccount({ user }) {
+      if (!user.id) return;
+      await prisma.user.updateMany({ where: { id: user.id, emailVerified: null }, data: { emailVerified: new Date() } });
+    },
+  },
   callbacks: {
     async jwt({ token, user }) {
       if (user?.id) {

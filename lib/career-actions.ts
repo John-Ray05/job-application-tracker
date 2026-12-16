@@ -130,10 +130,11 @@ export async function draftCoverLetter(
   }
 
   const [user, application] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { resumeText: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { resumeText: true, emailVerified: true } }),
     prisma.jobApplication.findFirst({ where: { id: parsed.data.applicationId, userId }, select: { company: true, role: true } }),
   ]);
   if (!application) return { error: "That application could not be found." };
+  if (!user?.emailVerified) return { error: "Confirm your email address to use AI drafting. Use the link we emailed you, or resend it from the banner." };
   if (!user?.resumeText) return { error: "Import your resume first, then try again." };
 
   const userLimit = await consumeRateLimit(`ai:user:${userId}`, RATE_LIMITS.aiDraftPerUser);

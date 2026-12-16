@@ -4,6 +4,9 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
+import { sendEmailAfterResponse } from "@/lib/account-emails";
+import { appUrl } from "@/lib/app-url";
+import { passwordChangedMessage } from "@/lib/email-templates";
 import { genericErrorMessage, reportError } from "@/lib/errors";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword, newPasswordSchema } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -126,7 +129,7 @@ export async function changePassword(_prev: ChangePasswordState, formData: FormD
   const limit = await checkRateLimit(failureKey, RATE_LIMITS.loginFailuresPerAccount);
   if (!limit.ok) return { error: "Too many incorrect attempts. Please wait 15 minutes and try again.", field: "current" };
 
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, email: true, name: true } });
   if (!user?.passwordHash) return { error: "Your account signs in with Google or GitHub, so it has no password to change." };
   if (!(await bcrypt.compare(current, user.passwordHash))) {
     await consumeRateLimit(failureKey, RATE_LIMITS.loginFailuresPerAccount);
@@ -148,6 +151,7 @@ export async function changePassword(_prev: ChangePasswordState, formData: FormD
   }
   await clearRateLimit(failureKey);
   console.info(JSON.stringify({ level: "info", event: "password_changed", userId, at: new Date().toISOString() }));
+  sendEmailAfterResponse("changePassword.notice", async () => passwordChangedMessage(user.email, user.name, appUrl("/forgot-password")));
   await signOut({ redirectTo: "/login?notice=password-changed" });
   return null;
 }

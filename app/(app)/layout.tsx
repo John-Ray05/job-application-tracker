@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { logoutUser } from "@/lib/auth-actions";
+import { prisma } from "@/lib/prisma";
 import { NavLinks, StaticNavLinks } from "./nav-links";
+import { VerifyEmailBanner } from "./verify-email-banner";
 
 function initials(name: string) {
   return name
@@ -42,6 +44,14 @@ async function UserMenu() {
   );
 }
 
+async function EmailBanner() {
+  const session = await auth();
+  if (!session?.user?.id) return null;
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true, emailVerified: true } });
+  if (!user || user.emailVerified) return null;
+  return <VerifyEmailBanner email={user.email} />;
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -66,6 +76,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <EmailBanner />
+      </Suspense>
       <main id="main" className="flex-1">
         {children}
       </main>

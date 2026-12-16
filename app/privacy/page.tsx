@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { aiInputsMayBeUsedByProvider } from "@/lib/ai-disclosure";
 
 export const metadata = { title: "Privacy · Job Tracker" };
 
@@ -28,6 +29,19 @@ export default function PrivacyPage() {
           <p className="mt-2">
             Only if you allow it, your resume text and the job description you paste are sent to Google&apos;s Gemini API to draft a letter. You
             can turn this off at any time in Settings, after which nothing is sent.
+          </p>
+          {aiInputsMayBeUsedByProvider() && (
+            <p className="mt-2">
+              The app currently uses Gemini&apos;s free tier. Under Google&apos;s terms for that tier, Google may use the content sent to improve its
+              products, and human reviewers may read it. Don&apos;t allow AI drafting if your resume contains anything you wouldn&apos;t want Google to see.
+            </p>
+          )}
+        </section>
+        <section>
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Emails we send</h2>
+          <p className="mt-2">
+            Only account emails: confirming your address, password reset links, and security notices such as &ldquo;your password was changed.&rdquo; No
+            marketing. Reset and confirmation links expire and work once.
           </p>
         </section>
         <section>

@@ -16,6 +16,11 @@ export const RATE_LIMITS = {
   resumeImportPerUser: { limit: envInt("RATE_LIMIT_RESUME_PER_USER", 10), windowSeconds: 60 * 60 },
   aiDraftPerUser: { limit: envInt("RATE_LIMIT_AI_PER_USER", 20), windowSeconds: 24 * 60 * 60 },
   aiDraftGlobal: { limit: envInt("RATE_LIMIT_AI_GLOBAL", 500), windowSeconds: 24 * 60 * 60 },
+  passwordResetPerIp: { limit: envInt("RATE_LIMIT_RESET_PER_IP", 10), windowSeconds: 60 * 60 },
+  // Per-address limits stop the app from being used to flood someone's inbox.
+  passwordResetPerEmail: { limit: 3, windowSeconds: 60 * 60 },
+  signupExistingEmailPerEmail: { limit: 3, windowSeconds: 24 * 60 * 60 },
+  verificationResendPerUser: { limit: 3, windowSeconds: 60 * 60 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitResult = { ok: true; remaining: number } | { ok: false; retryAfterSeconds: number };

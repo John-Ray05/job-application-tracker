@@ -16,9 +16,25 @@ const envSchema = z
     AUTH_GITHUB_ID: optionalSecret,
     AUTH_GITHUB_SECRET: optionalSecret,
     GEMINI_API_KEY: optionalSecret,
+    SMTP_USER: optionalSecret,
+    SMTP_PASSWORD: optionalSecret,
+    SMTP_HOST: optionalSecret,
+    SMTP_PORT: z.string().regex(/^\d+$/, "SMTP_PORT must be a number.").optional(),
+    EMAIL_FROM: optionalSecret,
+    EMAIL_TRANSPORT: z.enum(["smtp", "console"]).optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+      ctx.addIssue({ code: "custom", path: ["SMTP_PASSWORD"], message: "Set both SMTP_USER and SMTP_PASSWORD, or neither." });
+    }
+    if (env.NODE_ENV === "production" && !env.SMTP_USER && env.EMAIL_TRANSPORT !== "console") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_USER"],
+        message: "Email is required in production (password reset and verification). Set SMTP_USER and SMTP_PASSWORD.",
+      });
+    }
     for (const provider of ["GOOGLE", "GITHUB"] as const) {
       const id = env[`AUTH_${provider}_ID`];
       const secret = env[`AUTH_${provider}_SECRET`];
