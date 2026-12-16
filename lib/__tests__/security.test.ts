@@ -61,7 +61,7 @@ describe("detectResumeKind (SEC-07)", () => {
 });
 
 describe("validateEnv (SEC-11)", () => {
-  const base = { DATABASE_URL: "postgresql://u:p@host/db", AUTH_SECRET: "x".repeat(32), NODE_ENV: "production" };
+  const base = { DATABASE_URL: "postgresql://u:p@host/db", AUTH_SECRET: "x".repeat(32), NODE_ENV: "production", SMTP_USER: "a@gmail.com", SMTP_PASSWORD: "x" };
 
   it("accepts a complete configuration", () => {
     expect(validateEnv(base).ok).toBe(true);

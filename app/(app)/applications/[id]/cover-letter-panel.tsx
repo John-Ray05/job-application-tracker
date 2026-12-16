@@ -15,10 +15,15 @@ export function CoverLetterPanel({
   application,
   initialConsent,
   hasResume,
+  emailVerified,
+  providerNotice,
 }: {
   application: { id: string; jobDescription: string | null; coverLetter: string | null };
   initialConsent: AiConsentStatus;
   hasResume: boolean;
+  emailVerified: boolean;
+  /** Extra disclosure shown with the consent prompt (e.g. free-tier data use). */
+  providerNotice?: string;
 }) {
   const showToast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
@@ -95,7 +100,11 @@ export function CoverLetterPanel({
 
   return (
     <div>
-      {consent === "unavailable" ? (
+      {!emailVerified ? (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          Confirm your email address to use AI drafting. Use the link we emailed you, or resend it from the banner at the top of the page.
+        </p>
+      ) : consent === "unavailable" ? (
         <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
           AI drafting is temporarily unavailable. Please try again later.
         </p>
@@ -106,6 +115,7 @@ export function CoverLetterPanel({
             To draft a cover letter, your resume text and the job description you paste are sent to Google&apos;s Gemini API.
             You can turn this off at any time in Settings.
           </p>
+          {providerNotice && <p className="mt-2 font-medium">{providerNotice}</p>}
           <button
             type="button"
             onClick={allowAi}

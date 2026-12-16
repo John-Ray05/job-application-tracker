@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getAiConsent } from "@/lib/user-settings";
+import { FREE_TIER_NOTICE, aiInputsMayBeUsedByProvider } from "@/lib/ai-disclosure";
+import Link from "next/link";
 import { buttonClass, PageHeader, Skeleton } from "@/app/components/ui";
 import { ResumeImport } from "./resume-import";
 import { AiConsentControls, ChangePasswordForm, DeleteAccountForm, ResumeControls, SignOutEverywhereControl } from "./settings-controls";
@@ -76,11 +78,20 @@ async function SettingsContent() {
 
           <Section id="ai" title="AI cover letters" description="Choose whether your resume and job descriptions may be sent to Google Gemini.">
             <AiConsentControls status={consent.status} grantedAt={grantedAt} />
+            {aiInputsMayBeUsedByProvider() && <p className="text-sm text-amber-800 dark:text-amber-300">{FREE_TIER_NOTICE}</p>}
           </Section>
 
           <Section id="security" title="Password & sessions">
             {usesPassword ? (
-              <ChangePasswordForm />
+              <>
+                <ChangePasswordForm />
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  Forgot your current password?{" "}
+                  <Link href="/forgot-password" className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100">
+                    Reset it by email
+                  </Link>
+                </p>
+              </>
             ) : (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">You sign in with Google or GitHub, so there&apos;s no password to manage here.</p>
             )}

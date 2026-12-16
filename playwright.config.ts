@@ -34,6 +34,8 @@ export default defineConfig({
           AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-secret-e2e-secret-e2e-secret-e2e",
           AUTH_URL: `http://localhost:${port}`,
           HIBP_CHECK: "off",
+          // Emails are printed to the server log instead of sent.
+          EMAIL_TRANSPORT: "console",
           RATE_LIMIT_REGISTER_PER_IP: "1000",
           RATE_LIMIT_LOGIN_PER_IP: "1000",
         },

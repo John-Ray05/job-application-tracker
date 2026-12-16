@@ -53,10 +53,27 @@ npm run dev                 # http://localhost:3000
 | `AUTH_SECRET` | Yes | 32+ characters |
 | `AUTH_URL` | Production, outside Vercel | Public URL of the app |
 | `AUTH_GOOGLE_ID` / `_SECRET`, `AUTH_GITHUB_ID` / `_SECRET` | No | Set both of a pair to enable that sign-in |
-| `GEMINI_API_KEY` | No | Enables AI cover letters. Use a paid tier for production data. |
+| `GEMINI_API_KEY` | No | Enables AI cover letters. On the free tier, users are told Google may use what's sent. Set `GEMINI_PAID_TIER=true` after enabling billing. |
+| `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Production | Sends password reset and confirmation emails. See [Email](#email). |
 | `RATE_LIMIT_*`, `HIBP_CHECK` | No | See `.env.example` |
 
 The server refuses to start if required variables are missing or invalid, and lists what to fix.
+
+## Email
+
+The app sends only account emails: address confirmation (link valid 24 hours), password reset (30 minutes, single use), and "your password was changed" notices. Links contain a random token; the database stores only its SHA-256 hash.
+
+**Development:** with no SMTP settings, emails are printed to the server log, so you can copy the link from the terminal.
+
+**Gmail (free, fine for a small beta, about 500 emails a day):**
+
+1. Use a dedicated Gmail account for the app.
+2. Turn on 2-Step Verification, then create an App Password at <https://myaccount.google.com/apppasswords>.
+3. Set `SMTP_USER` (the Gmail address), `SMTP_PASSWORD` (the 16-character App Password) and `EMAIL_FROM`.
+
+To move to a provider on your own domain later (Resend, Postmark, SES), set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASSWORD` from that provider. No code changes.
+
+Links in emails use `AUTH_URL` (or Vercel's URL), never the request's `Host` header, so they can't be redirected to another site.
 
 ## Scripts
 

@@ -53,12 +53,14 @@ export function LoginForm({ callbackUrl, oauthError }: LoginFormProps) {
       </div>
 
       <div>
-        <label
-          htmlFor="password"
-          className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-        >
-          Password
-        </label>
+        <div className="mb-1.5 flex items-baseline justify-between gap-3">
+          <label htmlFor="password" className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            Password
+          </label>
+          <Link href="/forgot-password" className="text-xs font-medium text-zinc-600 underline-offset-4 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100">
+            Forgot password?
+          </Link>
+        </div>
         <input
           id="password"
           name="password"

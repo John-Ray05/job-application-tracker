@@ -6,6 +6,7 @@ import { getApplicationDetail } from "@/lib/applications";
 import { getStatusMeta } from "@/lib/application-status";
 import { prisma } from "@/lib/prisma";
 import { getAiConsent } from "@/lib/user-settings";
+import { FREE_TIER_NOTICE, aiInputsMayBeUsedByProvider } from "@/lib/ai-disclosure";
 import { LocalDate } from "@/app/components/local-date";
 import { Alert, Card, PageHeader, Skeleton } from "@/app/components/ui";
 import { CoverLetterPanel } from "./cover-letter-panel";
@@ -22,7 +23,7 @@ async function DetailContent({ params }: { params: Params }) {
 
   const [application, resume, consent] = await Promise.all([
     getApplicationDetail(userId, id),
-    prisma.user.findUnique({ where: { id: userId }, select: { resumeFileName: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { resumeFileName: true, emailVerified: true } }),
     getAiConsent(userId),
   ]);
   if (!application) notFound();
@@ -106,6 +107,8 @@ async function DetailContent({ params }: { params: Params }) {
                 application={{ id: application.id, jobDescription: application.jobDescription, coverLetter: application.coverLetter }}
                 initialConsent={consent.status}
                 hasResume={Boolean(resume?.resumeFileName)}
+                emailVerified={Boolean(resume?.emailVerified)}
+                providerNotice={aiInputsMayBeUsedByProvider() ? FREE_TIER_NOTICE : undefined}
               />
             </Card>
           )}

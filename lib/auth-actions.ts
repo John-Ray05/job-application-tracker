@@ -3,7 +3,12 @@
 import bcrypt from "bcryptjs";
 import { AuthError, CredentialsSignin } from "next-auth";
 import { z } from "zod";
+import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
+import { sendEmailAfterResponse } from "@/lib/account-emails";
+import { appUrl } from "@/lib/app-url";
+import { issueToken } from "@/lib/auth-tokens";
+import { accountExistsMessage, verifyEmailMessage } from "@/lib/email-templates";
 import { genericErrorMessage, reportError } from "@/lib/errors";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword, newPasswordSchema } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
@@ -91,40 +96,40 @@ export async function registerUser(
     return { error: BREACHED_PASSWORD_MESSAGE, values };
   }
 
+  // SEC-05: the response is the same whether or not the email already has an account.
+  // Hash in both cases so timing doesn't differ, and send either email after the response.
+  const passwordHash = await bcrypt.hash(password, 12);
+  let createdUserId: string | null = null;
   try {
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true },
-    });
-
-    // TODO(SEC-05): once email verification exists, respond identically for new and existing emails.
-    if (existingUser) {
-      return { error: "An account with this email already exists.", values };
+    const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!existingUser) {
+      const user = await prisma.user.create({ data: { name, email, passwordHash }, select: { id: true } });
+      createdUserId = user.id;
     }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-    await prisma.user.create({
-      data: { name, email, passwordHash },
-      select: { id: true },
-    });
   } catch (error) {
-    const ref = reportError(error, { action: "registerUser" });
-    return { error: genericErrorMessage(ref), values };
+    // A simultaneous sign-up with the same email: treat it as an existing account.
+    if ((error as { code?: string })?.code !== "P2002") {
+      const ref = reportError(error, { action: "registerUser" });
+      return { error: genericErrorMessage(ref), values };
+    }
   }
 
-  try {
-    await signIn("credentials", {
-      email,
-      password,
-      redirectTo: "/dashboard",
+  if (createdUserId) {
+    const userId = createdUserId;
+    sendEmailAfterResponse("registerUser.verify", async () => {
+      const token = await issueToken(userId, "EMAIL_VERIFICATION");
+      return verifyEmailMessage(email, name, appUrl(`/verify-email?token=${token}`));
     });
-    return null;
-  } catch (error) {
-    if (error instanceof AuthError) {
-      return { error: "Your account was created. Please sign in.", values };
-    }
-    throw error;
+  } else {
+    sendEmailAfterResponse("registerUser.exists", async () => {
+      const limit = await consumeRateLimit(`signup:exists:${email}`, RATE_LIMITS.signupExistingEmailPerEmail);
+      if (!limit.ok) return null;
+      const user = await prisma.user.findUnique({ where: { email }, select: { name: true } });
+      return accountExistsMessage(email, user?.name ?? null, appUrl("/login"), appUrl("/forgot-password"));
+    });
   }
+
+  redirect("/check-email");
 }
 
 export async function loginWithOAuth(formData: FormData): Promise<void> {
