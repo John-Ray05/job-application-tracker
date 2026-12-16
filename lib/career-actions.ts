@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { PDFParse } from "pdf-parse";
-import mammoth from "mammoth";
 import { auth } from "@/auth";
 import { genericErrorMessage, reportError } from "@/lib/errors";
 import { COVER_LETTER_MAX, JOB_DESCRIPTION_MAX, JOB_DESCRIPTION_MIN } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
+import { ResumeRejectedError, detectResumeKind, extractResumeText } from "@/lib/resume-parsing";
 import { RATE_LIMITS, consumeRateLimit, formatRetryAfter } from "@/lib/rate-limit";
 import { getAiConsent } from "@/lib/user-settings";
 
@@ -20,20 +19,6 @@ async function requireUserId() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   return session.user.id;
-}
-
-type ResumeKind = "pdf" | "docx" | "text";
-
-/** Decides the file type from its first bytes, not from the client-supplied name or MIME type. */
-function detectResumeKind(bytes: Uint8Array, fileName: string): ResumeKind | null {
-  const startsWith = (sig: number[]) => sig.every((b, i) => bytes[i] === b);
-  if (startsWith([0x25, 0x50, 0x44, 0x46, 0x2d])) return "pdf"; // %PDF-
-  if (startsWith([0x50, 0x4b, 0x03, 0x04]) && fileName.endsWith(".docx")) return "docx"; // ZIP container
-  if (/\.(txt|md|markdown)$/.test(fileName)) {
-    // Plain text must not contain NUL bytes in the first 4 KB (a cheap binary check).
-    return bytes.subarray(0, 4096).includes(0) ? null : "text";
-  }
-  return null;
 }
 
 export async function importResume(
@@ -55,15 +40,9 @@ export async function importResume(
 
   let text = "";
   try {
-    if (kind === "pdf") {
-      const parser = new PDFParse({ data: buffer });
-      try { text = (await parser.getText()).text; } finally { await parser.destroy(); }
-    } else if (kind === "docx") {
-      text = (await mammoth.extractRawText({ buffer })).value;
-    } else {
-      text = buffer.toString("utf8");
-    }
-  } catch {
+    text = await extractResumeText(buffer, kind);
+  } catch (error) {
+    if (error instanceof ResumeRejectedError) return { error: error.message };
     return { error: "We couldn't read that file. Try a text-based PDF or DOCX." };
   }
   text = text.replace(/\u0000/g, "").trim();

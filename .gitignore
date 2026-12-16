@@ -46,3 +46,8 @@ next-env.d.ts
 
 /app/generated/prisma
 .neon
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/

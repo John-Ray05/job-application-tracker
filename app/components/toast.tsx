@@ -3,8 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 type ToastVariant = "success" | "error" | "info";
-type Toast = { id: number; message: string; variant: ToastVariant };
-type ShowToast = (message: string, variant?: ToastVariant) => void;
+type ToastAction = { label: string; onClick: () => void };
+type Toast = { id: number; message: string; variant: ToastVariant; action?: ToastAction };
+type ShowToast = (message: string, variant?: ToastVariant, action?: ToastAction) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
@@ -26,11 +27,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const show = useCallback<ShowToast>(
-    (message, variant = "info") => {
+    (message, variant = "info", action) => {
       const id = ++nextId.current;
-      setToasts((current) => [...current.slice(-3), { id, message, variant }]);
-      // Errors stay longer so they can be read.
-      timers.current.set(id, setTimeout(() => dismiss(id), variant === "error" ? 8000 : 4000));
+      setToasts((current) => [...current.slice(-3), { id, message, variant, action }]);
+      // Errors and toasts with an action (e.g. Undo) stay longer so they can be read and used.
+      timers.current.set(id, setTimeout(() => dismiss(id), variant === "error" || action ? 10000 : 4000));
     },
     [dismiss]
   );
@@ -51,6 +52,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${VARIANT_CLASS[toast.variant]}`}
           >
             <p className="flex-1">{toast.message}</p>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick();
+                  dismiss(toast.id);
+                }}
+                className="-my-0.5 rounded px-1.5 py-0.5 font-semibold underline underline-offset-4 hover:no-underline"
+              >
+                {toast.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
