@@ -28,7 +28,7 @@ export function LoginForm({ callbackUrl, oauthError }: LoginFormProps) {
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
 
       {errorMessage && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
           {errorMessage}
         </div>
       )}
@@ -45,6 +45,7 @@ export function LoginForm({ callbackUrl, oauthError }: LoginFormProps) {
           name="email"
           type="email"
           autoComplete="email"
+          defaultValue={state?.values?.email ?? ""}
           required
           placeholder="you@example.com"
           className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300"
