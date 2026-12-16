@@ -45,10 +45,23 @@ async function HomeAuthActions() {
   );
 }
 
-export default function Home() {
+async function DeletedNotice({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
+  const { deleted } = await searchParams;
+  if (deleted !== "1") return null;
+  return (
+    <p role="status" className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+      Your account and all of its data have been deleted.
+    </p>
+  );
+}
+
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center bg-zinc-50 px-6 py-16 font-sans dark:bg-zinc-950">
       <main className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-10 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <Suspense fallback={null}>
+          <DeletedNotice searchParams={searchParams} />
+        </Suspense>
         <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
           Next.js · Neon PostgreSQL · Prisma · Auth.js
         </p>

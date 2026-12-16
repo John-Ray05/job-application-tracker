@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { ApplicationStatus } from "@/app/generated/prisma/enums";
 import { logoutUser } from "@/lib/auth-actions";
 import { prisma } from "@/lib/prisma";
+import { getAiConsent } from "@/lib/user-settings";
 import { AddApplicationForm } from "./add-application-form";
 import { ApplicationRow } from "./application-row";
 import { ResumeImport } from "./resume-import";
@@ -15,14 +16,22 @@ async function DashboardContent() {
     redirect("/login");
   }
 
-  const applications = await prisma.jobApplication.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-  });
-  const resume = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { resumeFileName: true },
-  });
+  const userId = session.user.id;
+  const [applications, resume, consent] = await Promise.all([
+    prisma.jobApplication.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true, company: true, role: true, status: true, location: true, salary: true,
+        jobUrl: true, notes: true, jobDescription: true, coverLetter: true, appliedAt: true,
+      },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { resumeFileName: true },
+    }),
+    getAiConsent(userId),
+  ]);
 
   const stats = [
     { label: "Total", value: applications.length },
@@ -62,6 +71,13 @@ async function DashboardContent() {
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
+        <Link
+          href="/settings"
+          className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+        >
+          Settings
+        </Link>
         <form action={logoutUser}>
           <button
             type="submit"
@@ -70,6 +86,7 @@ async function DashboardContent() {
             Sign out
           </button>
         </form>
+        </div>
       </header>
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -106,6 +123,8 @@ async function DashboardContent() {
             {applications.map((application) => (
               <ApplicationRow
                 key={application.id}
+                aiConsent={consent.status}
+                hasResume={Boolean(resume?.resumeFileName)}
                 application={{
                   id: application.id,
                   company: application.company,

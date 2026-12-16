@@ -7,3 +7,11 @@ declare module "next-auth" {
     } & DefaultSession["user"];
   }
 }
+
+declare module "@auth/core/jwt" {
+  interface JWT {
+    id?: string;
+    tokenVersion?: number;
+    tokenVersionCheckedAt?: number;
+  }
+}

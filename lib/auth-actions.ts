@@ -1,50 +1,63 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
+import { genericErrorMessage, reportError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { RATE_LIMITS, consumeRateLimit, currentClientIp, formatRetryAfter } from "@/lib/rate-limit";
 
 export type AuthActionState = {
   error?: string;
+  /** Non-secret submitted values, returned on failure so the form keeps them. Never includes the password. */
+  values?: { name?: string; email?: string };
 } | null;
 
+const BCRYPT_MAX_BYTES = 72;
+
 const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address.").trim().toLowerCase(),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
   password: z.string().min(1, "Password is required."),
 });
 
 const registerSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters.").max(80).trim(),
-  email: z.string().email("Please enter a valid email address.").trim().toLowerCase(),
+  name: z.string().trim().min(2, "Name must be at least 2 characters.").max(80, "Name must be 80 characters or fewer."),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters.")
-    .max(128, "Password is too long."),
+    // bcrypt ignores everything after 72 bytes, so longer passwords would be silently truncated.
+    .refine((value) => new TextEncoder().encode(value).length <= BCRYPT_MAX_BYTES, "Password must be 72 bytes or fewer (about 72 characters)."),
 });
 
 function sanitizeCallbackUrl(rawUrl: FormDataEntryValue | string | null | undefined): string {
   if (typeof rawUrl !== "string") {
     return "/dashboard";
   }
-  if (rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
+  if (rawUrl.startsWith("/") && !rawUrl.startsWith("//") && !rawUrl.startsWith("/\\")) {
     return rawUrl;
   }
   return "/dashboard";
+}
+
+function text(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
 }
 
 export async function loginWithCredentials(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  const values = { email: text(formData, "email") };
   const parsed = loginSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
+    email: values.email,
+    password: text(formData, "password"),
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid credentials." };
+    return { error: parsed.error.issues[0]?.message ?? "Invalid credentials.", values };
   }
 
   const redirectTo = sanitizeCallbackUrl(formData.get("callbackUrl"));
@@ -59,9 +72,13 @@ export async function loginWithCredentials(
   } catch (error) {
     if (error instanceof AuthError) {
       if (error.type === "CredentialsSignin") {
-        return { error: "Invalid email or password." };
+        if ((error as CredentialsSignin).code === "too_many_attempts") {
+          return { error: "Too many sign-in attempts. Please wait 15 minutes and try again.", values };
+        }
+        return { error: "Invalid email or password.", values };
       }
-      return { error: "Unable to sign in. Please try again." };
+      const ref = reportError(error, { action: "loginWithCredentials", type: error.type });
+      return { error: genericErrorMessage(ref), values };
     }
     throw error;
   }
@@ -71,36 +88,40 @@ export async function registerUser(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
-  const parsed = registerSchema.safeParse({
-    name: formData.get("name"),
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
+  const values = { name: text(formData, "name"), email: text(formData, "email") };
 
+  const parsed = registerSchema.safeParse({ ...values, password: text(formData, "password") });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input.", values };
+  }
+
+  const limit = await consumeRateLimit(`register:ip:${await currentClientIp()}`, RATE_LIMITS.registerPerIp);
+  if (!limit.ok) {
+    return { error: `Too many sign-up attempts. Please try again in ${formatRetryAfter(limit.retryAfterSeconds)}.`, values };
   }
 
   const { name, email, password } = parsed.data;
 
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true },
-  });
+  try {
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
 
-  if (existingUser) {
-    return { error: "An account with this email already exists." };
+    // TODO(SEC-05): once email verification exists, respond identically for new and existing emails.
+    if (existingUser) {
+      return { error: "An account with this email already exists.", values };
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    await prisma.user.create({
+      data: { name, email, passwordHash },
+      select: { id: true },
+    });
+  } catch (error) {
+    const ref = reportError(error, { action: "registerUser" });
+    return { error: genericErrorMessage(ref), values };
   }
-
-  const passwordHash = await bcrypt.hash(password, 12);
-
-  await prisma.user.create({
-    data: {
-      name,
-      email,
-      passwordHash,
-    },
-  });
 
   try {
     await signIn("credentials", {
@@ -111,7 +132,7 @@ export async function registerUser(
     return null;
   } catch (error) {
     if (error instanceof AuthError) {
-      return { error: "Account created, please sign in." };
+      return { error: "Your account was created. Please sign in.", values };
     }
     throw error;
   }
