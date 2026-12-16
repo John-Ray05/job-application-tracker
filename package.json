@@ -54,6 +54,7 @@
     "vitest": "^3.2.7"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "nodemailer": "$nodemailer"
   }
 }
