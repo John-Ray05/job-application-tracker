@@ -1,9 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { auth } from "@/auth";
 import { buttonClass } from "@/app/components/ui";
 
 async function HeroActions() {
+  // auth() generates random values before it reads the request's cookies. Wait for the
+  // request first so this part isn't prerendered into the static shell (blocking-prerender-crypto).
+  await connection();
   const session = await auth();
   if (session?.user) {
     return (

@@ -1,6 +1,5 @@
 import JSZip from "jszip";
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 
 /** SEC-07 limits on parsing untrusted resume files. */
 export const RESUME_MAX_PAGES = 10;
@@ -35,8 +34,24 @@ function withTimeout<T>(work: Promise<T>, onTimeout?: () => void): Promise<T> {
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * Loaded on first use, not at module load: this module is imported by every career
+ * server action, so a PDF-library failure must not take down unrelated actions.
+ *
+ * `pdf-parse/worker` must load before `pdf-parse`. It imports `@napi-rs/canvas`
+ * statically (so serverless bundlers ship it) and sets the DOMMatrix / Path2D /
+ * ImageData globals pdf.js needs in Node. Without it, Vercel fails with
+ * "DOMMatrix is not defined".
+ */
+async function loadPdfParse() {
+  const { CanvasFactory } = await import("pdf-parse/worker");
+  const { PDFParse } = await import("pdf-parse");
+  return { PDFParse, CanvasFactory };
+}
+
 async function extractPdf(buffer: Buffer): Promise<string> {
-  const parser = new PDFParse({ data: buffer });
+  const { PDFParse, CanvasFactory } = await loadPdfParse();
+  const parser = new PDFParse({ data: buffer, CanvasFactory });
   try {
     // Only the first pages are parsed, so a huge PDF can't tie up the server.
     const result = await withTimeout(parser.getText({ first: RESUME_MAX_PAGES }), () => void parser.destroy());

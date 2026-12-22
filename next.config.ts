@@ -36,7 +36,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["pdf-parse"],
+  // Loaded from node_modules at runtime. @napi-rs/canvas is a native module pdf-parse needs in Node.
+  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],
   experimental: {
     agentFeedback: true,
     serverActions: { bodySizeLimit: "6mb" },
