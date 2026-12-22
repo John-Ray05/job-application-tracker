@@ -1,53 +1,343 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --background: #fafafa;
-  --foreground: #18181b;
+  color-scheme: light;
+  --background: #f7f8fc;
+  --foreground: #171932;
+  --panel: #fff;
+  --muted: #5b6078;
+  --line: #e4e6f0;
+  --quiet: #f3f4f9;
+  --accent: #5e50e5;
+  --ink: #5542d7;
+  --pattern-strength: .3;
+  --shadow: 0 2px 4px #15163a04, 0 8px 26px #15163a05;
+  --elevated: 0 3px 10px #1213350a, 0 18px 50px #1616391a;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0e1020;
+  --foreground: #f3f4ff;
+  --panel: #191c30;
+  --muted: #b0b6cf;
+  --line: #30344b;
+  --quiet: #23273e;
+  --ink: #b3a9ff;
+  --pattern-strength: .255;
+  --shadow: 0 3px 10px #02020d1a;
+  --elevated: 0 5px 12px #03041030, 0 18px 50px #03041060;
+}
+
+:root[data-mode="custom"] {
+  /* Hold the lightness in a readable range even for near-white picker values. */
+  --accent: oklch(from var(--chosen) 49% min(c, .205) h);
+  --ink: oklch(from var(--chosen) 44% min(c, .21) h);
+  --background: color-mix(in srgb, var(--accent) 4%, white);
+}
+:root[data-theme="dark"][data-mode="custom"] {
+  --ink: oklch(from var(--chosen) 82% min(c, .125) h);
+  --background: color-mix(in srgb, var(--accent) 9%, #0d1018);
+  --panel: color-mix(in srgb, var(--accent) 12%, #171a23);
+  --quiet: color-mix(in srgb, var(--accent) 16%, #242632);
+  --line: color-mix(in srgb, var(--accent) 20%, #303342);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-
-  /* Brand accent: used for primary actions and focus rings. */
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-900: #312e81;
-  --color-brand-950: #1e1b4b;
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: color-mix(in srgb, var(--accent) 8%, white);
+  --color-brand-100: color-mix(in srgb, var(--accent) 16%, white);
+  --color-brand-500: var(--accent);
+  --color-brand-600: var(--accent);
+  --color-brand-700: color-mix(in srgb, var(--accent) 88%, black);
+  --color-brand-900: color-mix(in srgb, var(--accent) 55%, black);
+  --color-brand-950: color-mix(in srgb, var(--accent) 22%, #13142a);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #09090b;
-    --foreground: #f4f4f5;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  /* Geist is loaded in app/layout.tsx; the old Arial rule here overrode it. */
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+@theme {
+  --color-zinc-50: #f8f9fd;
+  --color-zinc-100: #eff1fa;
+  --color-zinc-200: #e2e5ef;
+  --color-zinc-300: #cdd1e0;
+  --color-zinc-400: #a1a8bf;
+  --color-zinc-500: #686e85;
+  --color-zinc-600: #515770;
+  --color-zinc-700: #3c415b;
+  --color-zinc-800: #2c3046;
+  --color-zinc-900: #191c30;
+  --color-zinc-950: #101223;
 }
 
 @layer base {
-  /* UX-09: a visible focus indicator on every interactive element. */
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-brand-500);
-    outline-offset: 2px;
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
   }
+  button:enabled, select:enabled, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  button, a, summary, input, textarea, select {
+    transition: color .18s, border-color .18s, background-color .18s, box-shadow .18s, transform .18s;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  :where(h1, h2, h3, p, dd) { overflow-wrap: anywhere; }
+  dialog[open] { animation: enter .22s ease-out; }
+  dialog::backdrop { backdrop-filter: blur(5px); }
+  body:has(dialog[open]) { overflow: hidden; }
+  svg { flex-shrink: 0; }
+  ::selection { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+@layer components {
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    flex-shrink: 0;
+    font-size: 1.33rem;
+    letter-spacing: -.055em;
+    font-weight: 800;
+    color: var(--foreground);
+  }
+  .brand img { width: 2.45rem; height: auto; transition: transform .24s; }
+  .brand:hover img { transform: rotate(-6deg); }
+  /* The same seamless tile is tinted by each theme. Keep the center quiet for text. */
+  .circuit-pattern {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 58% 65% at 4% 75%, color-mix(in srgb, var(--accent) 13%, transparent), transparent),
+      radial-gradient(ellipse 58% 70% at 96% 65%, color-mix(in srgb, var(--accent) 11%, transparent), transparent),
+      var(--background);
+  }
+  .circuit-pattern::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: var(--pattern-strength);
+    background: radial-gradient(ellipse 53% 72% at 50% 46%, transparent 16%, color-mix(in srgb, var(--ink) 12%, transparent) 40%, var(--ink) 93%);
+    mask: url("/circuit-board.svg") center / 384px 336px repeat;
+  }
+  @media (max-width: 700px) {
+    .circuit-pattern::before { mask-size: 288px 252px; }
+  }
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.375rem;
+    height: 2.375rem;
+    border-radius: .75rem;
+    gap: .35rem;
+    padding-inline: .55rem;
+  }
+  .theme-toggle:hover, .theme-toggle[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--panel) 68%, transparent);
+  }
+  .theme-menu {
+    text-align: left;
+    position: absolute;
+    right: 0;
+    top: calc(100% + .55rem);
+    width: min(19rem, calc(100vw - 2rem));
+    padding: 1rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--foreground);
+    border-radius: 1.2rem;
+    box-shadow: var(--elevated);
+    z-index: 50;
+  }
+  .appearance-controls { max-width: 24rem; }
+  .appearance-controls > [role="group"] button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    font-size: .75rem;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: .7rem;
+    padding-block: .75rem;
+  }
+  .appearance-controls > [role="group"] button:hover { color: var(--ink); }
+  .appearance-controls > [role="group"] button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ink) 9%, var(--panel));
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .swatch {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--quiet);
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  button.swatch { color: white; }
+  .swatch:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .swatch:hover { transform: scale(1.08); }
+  .segmented {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--line);
+    padding: 3px;
+    gap: 2px;
+    border-radius: .65rem;
+    background: var(--quiet);
+  }
+  .segmented button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .38rem;
+    padding: .36rem .68rem;
+    border-radius: .46rem;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .segmented button:hover { color: var(--foreground); }
+  .segmented [aria-pressed="true"] {
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 1px 4px #0a0b2714, 0 0 0 1px #0a0b2705;
+  }
+  .button {
+    font-weight: 650;
+    letter-spacing: -.012em;
+    min-height: 2.65rem;
+    border-radius: .75rem;
+  }
+  .button-sm { min-height: 2.125rem; border-radius: .6rem; }
+  .button:hover:not(:disabled) { transform: translateY(-1px); }
+  .button:active:not(:disabled) { transform: translateY(1px); }
+  .button-primary {
+    color: white;
+    background-color: var(--accent);
+    box-shadow: 0 3px 9px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 1px #ffffff38;
+  }
+  .button-primary:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent) 89%, black);
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .button-secondary {
+    color: var(--foreground);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 3px #17192c05;
+  }
+  .button-secondary:hover { background: var(--quiet); }
+  .field {
+    min-width: 0;
+    border-radius: .72rem;
+    min-height: 2.65rem;
+    box-shadow: 0 1px 2px #18193704;
+    resize: vertical;
+  }
+  .field::placeholder { color: var(--color-zinc-500); }
+  [data-theme="dark"] .field::placeholder { color: var(--color-zinc-400); }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 13%, transparent);
+  }
+  .field[aria-invalid="true"] { border-color: #db4242; }
+  .surface {
+    border-radius: 1.2rem;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--panel);
+    padding: clamp(1.1rem, 3vw, 1.6rem);
+  }
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 700;
+    letter-spacing: -.025em;
+    font-size: 1.125rem;
+  }
+  .section-heading > svg { color: var(--ink); }
+  .reveal { animation: enter .35s ease-out backwards; }
+  @media (max-width: 639px) {
+    .brand { font-size: 1.15rem; gap: .4rem; }
+    .brand img { width: 2.05rem; }
+    .theme-menu { position: fixed; top: 4.2rem; right: 1rem; }
+    .field { font-size: 1rem; }
+  }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+.auth-shell {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 5% clamp(3rem, 7vh, 6rem);
+  background-color: var(--background);
+}
+.auth-shell header {
+  width: min(100%, 78rem);
+  margin: 0 auto 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 5rem;
+  z-index: 1;
+}
+.auth-card {
+  width: min(100%, 28.5rem);
+  margin: auto;
+  padding: clamp(1.3rem, 4vw, 2.15rem);
+  background: var(--panel);
+  border-radius: 1.55rem;
+  border: 1px solid var(--line);
+  box-shadow: var(--elevated), 0 0 0 7px color-mix(in srgb, var(--panel) 34%, transparent);
+}
+.auth-card :is(.field, .button) { min-height: 2.9rem; }
+
+
+.home-section .overline { text-decoration: none; }
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: .32s;
+  animation-timing-function: ease-in-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .feature-grid article, .steps-art, .steps ol li, .faq details {
+      animation: rise-in linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+    @keyframes rise-in {
+      from { opacity: .25; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   }
 }

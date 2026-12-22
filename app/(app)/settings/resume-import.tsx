@@ -1,5 +1,6 @@
 "use client";
 
+import { Upload } from "lucide-react";
 import { useActionState, useEffect, useRef } from "react";
 import { useToast } from "@/app/components/toast";
 import { buttonClass } from "@/app/components/ui";
@@ -22,7 +23,7 @@ export function ResumeImport({ hasResume }: { hasResume: boolean }) {
       <label htmlFor="resume-file" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
         {hasResume ? "Replace with a new file" : "Import a resume"}
       </label>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-zinc-300 p-4 sm:flex-row sm:items-center dark:border-zinc-700">
         <input
           id="resume-file"
           name="resume"
@@ -30,10 +31,10 @@ export function ResumeImport({ hasResume }: { hasResume: boolean }) {
           required
           aria-describedby="resume-hint"
           accept=".pdf,.docx,.txt,.md,.markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-          className="block w-full text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-zinc-800 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-100"
+          className="block w-full min-w-0 text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-zinc-800 dark:text-zinc-400 dark:file:bg-zinc-800 dark:file:text-zinc-100"
         />
         <button disabled={pending} className={buttonClass("secondary", "md", "shrink-0")}>
-          {pending ? "Importing..." : hasResume ? "Replace resume" : "Import resume"}
+          <Upload size={16} aria-hidden /> {pending ? "Importing..." : hasResume ? "Replace resume" : "Import resume"}
         </button>
       </div>
       {state?.error && (

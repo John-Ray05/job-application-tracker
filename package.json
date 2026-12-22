@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@neon/config": "^1.14.20",
     "@neon/env": "^2.1.23",
     "@prisma/adapter-pg": "^7.10.1",
@@ -27,6 +28,7 @@
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "jszip": "^3.10.2",
+    "lucide-react": "^1.95.0",
     "mammoth": "^1.13.1",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
@@ -35,6 +37,7 @@
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-icons": "^5.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

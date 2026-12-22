@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 type ToastVariant = "success" | "error" | "info";
@@ -49,8 +50,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.variant === "error" ? "alert" : "status"}
-            className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${VARIANT_CLASS[toast.variant]}`}
+            className={`reveal pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${VARIANT_CLASS[toast.variant]}`}
           >
+            {toast.variant === "success" ? <CircleCheck size={19} /> : toast.variant === "error" ? <CircleAlert size={19} /> : <Info size={19} />}
             <p className="flex-1">{toast.message}</p>
             {toast.action && (
               <button
@@ -70,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               aria-label="Dismiss notification"
               className="-m-1 rounded p-1 opacity-70 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              ✕
+              <X size={16} aria-hidden />
             </button>
           </div>
         ))}

@@ -9,16 +9,15 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md";
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+  "button inline-flex items-center justify-center gap-2 disabled:opacity-60";
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600",
-  secondary:
-    "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
+  primary: "button-primary",
+  secondary: "button-secondary",
   ghost: "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
   danger: "bg-red-600 text-white hover:bg-red-700",
 };
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "px-2.5 py-1.5 text-xs",
+  sm: "button-sm px-3 py-1.5 text-[13px]",
   md: "px-4 py-2 text-sm",
 };
 
@@ -37,21 +36,21 @@ export function Button({
 }
 
 export function inputClass(hasError = false, extra = "") {
-  return `w-full rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 ${
+  return `field w-full border bg-white px-3.5 py-2.5 text-sm text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 ${
     hasError
       ? "border-red-500 dark:border-red-500"
       : "border-zinc-300 focus:border-brand-500 dark:border-zinc-700 dark:focus:border-brand-500"
   } ${extra}`.trim();
 }
 
-export const labelClass = "mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300";
+export const labelClass = "mb-1.5 block text-[13px] font-semibold text-zinc-700 dark:text-zinc-300";
 export const hintClass = "mt-1 text-xs text-zinc-500 dark:text-zinc-400";
 export const errorTextClass = "mt-1 text-xs text-red-700 dark:text-red-400";
 
 export function Card({ className = "", children, ...props }: ComponentProps<"section">) {
   return (
     <section
-      className={`rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
+      className={`surface ${className}`}
       {...props}
     >
       {children}
@@ -61,11 +60,11 @@ export function Card({ className = "", children, ...props }: ComponentProps<"sec
 
 export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{title}</h1>
-        {description && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>}
+        <h1 className="text-3xl font-bold tracking-[-0.045em] sm:text-[2.125rem] text-zinc-900 dark:text-zinc-100">{title}</h1>
+        {description && <p className="mt-1.5 text-[15px] text-zinc-600 dark:text-zinc-400">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Archive, ArchiveRestore, RotateCcw, Trash2 } from "lucide-react";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ApplicationForm } from "@/app/components/application-form";
@@ -53,7 +54,7 @@ export function LifecycleActions({ id, title, archived, deleted }: { id: string;
   if (deleted) {
     return (
       <Button variant="primary" disabled={pending} onClick={() => run(() => restoreFromTrash(id), `Restored ${title}.`)}>
-        Restore from trash
+        <RotateCcw size={16} aria-hidden /> Restore from trash
       </Button>
     );
   }
@@ -61,11 +62,11 @@ export function LifecycleActions({ id, title, archived, deleted }: { id: string;
     <>
       {archived ? (
         <Button disabled={pending} onClick={() => run(() => unarchiveApplication(id), "Moved back to Active.")}>
-          Unarchive
+          <ArchiveRestore size={16} aria-hidden /> Unarchive
         </Button>
       ) : (
         <Button disabled={pending} onClick={() => run(() => archiveApplication(id), "Archived.", { undo: () => unarchiveApplication(id) })}>
-          Archive
+          <Archive size={16} aria-hidden /> Archive
         </Button>
       )}
       <Button
@@ -74,7 +75,7 @@ export function LifecycleActions({ id, title, archived, deleted }: { id: string;
         disabled={pending}
         onClick={() => run(() => moveToTrash(id), `Moved ${title} to the trash.`, { undo: () => restoreFromTrash(id), thenGoTo: "/dashboard" })}
       >
-        Move to trash
+        <Trash2 size={16} aria-hidden /> Move to trash
       </Button>
     </>
   );

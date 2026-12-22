@@ -1,11 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { PanelsTopLeft, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/dashboard", label: "Applications", match: ["/dashboard", "/applications"] },
-  { href: "/settings", label: "Settings", match: ["/settings"] },
+  { href: "/dashboard", label: "Applications", Icon: PanelsTopLeft, match: ["/dashboard", "/applications"] },
+  { href: "/settings", label: "Settings", Icon: Settings, match: ["/settings"] },
 ];
 
 export function NavLinks() {
@@ -27,16 +29,33 @@ function NavLinkList({ pathname }: { pathname: string }) {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-              active
-                ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-            }`}
+            aria-label={link.label}
+            className="workspace-link"
           >
-            {link.label}
+            <link.Icon size={17} aria-hidden /><span>{link.label}</span>
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+export function AccountDropdown({ children }: { children: ReactNode }) {
+  return (
+    <details className="account-menu relative"
+      onKeyDown={event => {
+        if (event.key !== "Escape") return;
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector("summary")?.focus();
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+      onClick={event => {
+        if ((event.target as HTMLElement).closest("a")) event.currentTarget.open = false;
+      }}
+    >
+      {children}
+    </details>
   );
 }

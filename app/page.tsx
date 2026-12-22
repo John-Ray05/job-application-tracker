@@ -1,30 +1,37 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { ArrowRight, ArrowUp, Bookmark, ChartNoAxesCombined, ChevronDown, MousePointer2, PanelsTopLeft, PenLine, Sparkles } from "lucide-react";
 import { auth } from "@/auth";
-import { buttonClass } from "@/app/components/ui";
+import { Alert, buttonClass } from "./components/ui";
+import { ThemeMenu } from "./components/appearance";
+import { Brand, CircuitPattern } from "./components/brand";
+import { Demo } from "./components/demo";
+import "./home.css";
 
-async function HeroActions() {
-  // auth() generates random values before it reads the request's cookies. Wait for the
-  // request first so this part isn't prerendered into the static shell (blocking-prerender-crypto).
+const readSession = cache(async () => {
+  // Wait for the request before auth() reads random values during partial prerendering.
   await connection();
-  const session = await auth();
-  if (session?.user) {
-    return (
-      <Link href="/dashboard" className={buttonClass("primary", "md", "px-5 py-2.5")}>
-        Open your applications →
-      </Link>
+  return auth();
+});
+
+async function HeroAction({ compact = false }: { compact?: boolean }) {
+  const session = await readSession();
+  if (compact) {
+    return session?.user ? (
+      <Link href="/dashboard" className={buttonClass("primary")}>Dashboard <ArrowRight size={16} /></Link>
+    ) : (
+      <>
+        <Link className="sign-in" href="/login">Sign in</Link>
+        <Link className={buttonClass("primary", "md", "nav-cta")} href="/register">Get started</Link>
+      </>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Link href="/register" className={buttonClass("primary", "md", "px-5 py-2.5")}>
-        Start tracking for free
-      </Link>
-      <Link href="/login" className={buttonClass("secondary", "md", "px-5 py-2.5")}>
-        Sign in
-      </Link>
-    </div>
+    <Link href={session?.user ? "/dashboard" : "/register"} className={buttonClass("primary")}>
+      {session?.user ? "Open applications" : "Start tracking for free"} <ArrowRight aria-hidden size={19} />
+    </Link>
   );
 }
 
@@ -32,91 +39,102 @@ async function DeletedNotice({ searchParams }: { searchParams: Promise<{ deleted
   const { deleted } = await searchParams;
   if (deleted !== "1") return null;
   return (
-    <p role="status" className="mb-8 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+    <Alert variant="success" className="mx-auto mb-6 max-w-lg">
       Your account and all of its data have been deleted.
-    </p>
+    </Alert>
   );
 }
 
-const FEATURES = [
-  {
-    title: "Every application in one place",
-    body: "Company, role, salary, links, and notes, with search and filters that keep a long job hunt manageable.",
-    icon: "📋",
-  },
-  {
-    title: "See where you stand",
-    body: "A status timeline for each application, plus your response rate and weekly activity at a glance.",
-    icon: "📈",
-  },
-  {
-    title: "Tailored cover letters",
-    body: "Paste a job description and get a draft grounded in your own resume. You review and edit every word.",
-    icon: "✍️",
-  },
+const features = [
+  { Icon: PanelsTopLeft, title: "An organized pipeline", body: "Switch between board and list views. Search by company, role, location, or even a note you left yourself." },
+  { Icon: ChartNoAxesCombined, title: "Progress at a glance", body: "See how many applications you sent this week, your response rate, and a timeline for every role." },
+  { Icon: Sparkles, title: "Tailored cover letters", body: "Turn your resume and a job description into a first draft with optional AI assistance. You edit the final letter." },
+];
+
+const questions = [
+  ["Can I use Job Tracker for free?", "Yes. Create a free account to save your applications. You can also try the demo above without signing up."],
+  ["Can I track a job before I apply?", "Yes. Choose Saved when adding a role. You can keep the posting link, salary range, and notes together, then change the status when you apply."],
+  ["Do I need a resume to get started?", "No. You only need a resume for AI cover letters. To use that feature, confirm your email, import your resume in Settings, and allow AI drafting."],
+  ["Can I export my applications?", "Yes. Go to Settings and select Download my data to get your applications, notes, and status history in a JSON file."],
 ];
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">
-            JT
-          </span>
-          Job Tracker
-        </Link>
-        <Link href="/login" className="text-sm font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100">
-          Sign in
-        </Link>
-      </header>
-
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-        <section className="py-16 sm:py-24">
-          <Suspense fallback={null}>
-            <DeletedNotice searchParams={searchParams} />
-          </Suspense>
-          <p className="text-sm font-medium text-brand-700 dark:text-brand-100">Your job search, organized</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl dark:text-zinc-50">
-            Stop losing track of where you applied.
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg text-zinc-600 dark:text-zinc-400">
-            Track every application from saved to offer, follow up at the right time, and write better cover letters faster.
-          </p>
-          <div className="mt-8">
-            <Suspense fallback={<div className="h-11 w-56 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />}>
-              <HeroActions />
-            </Suspense>
+    <div id="top" className="home">
+      <div className="hero">
+        <CircuitPattern />
+        <header className="home-nav">
+          <Brand />
+          <nav aria-label="Main">
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+          <div className="nav-actions">
+            <ThemeMenu />
+            <Suspense fallback={<span className="w-14 sm:w-44" />}><HeroAction compact /></Suspense>
+          </div>
+        </header>
+        <section className="hero-copy" aria-labelledby="hero-heading">
+          <Suspense fallback={null}><DeletedNotice searchParams={searchParams} /></Suspense>
+          <h1 id="hero-heading">Your job search,<br />finally <span>organized.</span></h1>
+          <p>Track applications, manage interviews, and write tailored cover letters. All in one place.</p>
+          <div className="hero-actions">
+            <Suspense fallback={<div className="h-13 w-56" />}><HeroAction /></Suspense>
+            <a href="#demo" className={buttonClass("secondary")}>
+              <MousePointer2 size={18} aria-hidden /> Try live demo
+            </a>
           </div>
         </section>
-
-        <section aria-labelledby="features-title" className="pb-20">
-          <h2 id="features-title" className="sr-only">
-            Features
-          </h2>
-          <ul className="grid gap-4 sm:grid-cols-3">
-            {FEATURES.map((feature) => (
-              <li key={feature.title} className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-                <div aria-hidden="true" className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-lg dark:bg-brand-950">
-                  {feature.icon}
-                </div>
-                <h3 className="mt-4 font-semibold text-zinc-900 dark:text-zinc-100">{feature.title}</h3>
-                <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">{feature.body}</p>
-              </li>
+      </div>
+      <main id="main">
+        <Demo />
+        <section className="features home-section" id="features">
+          <p className="overline">Features</p>
+          <h2>From saved job to signed offer.</h2>
+          <div className="feature-grid">
+            {features.map(({ Icon, title, body }) => (
+              <article key={title}>
+                <span><Icon size={24} aria-hidden /></span>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
             ))}
-          </ul>
+          </div>
+        </section>
+        <section className="steps home-section" id="how-it-works">
+          <div className="steps-art" aria-hidden="true">
+            <CircuitPattern />
+            <div className="steps-logo">
+              <Image src="/Job-tracker-logo.svg" alt="" width={84} height={84} unoptimized />
+            </div>
+          </div>
+          <div>
+            <p className="overline">How it works</p>
+            <h2>Start with one role.</h2>
+            <ol>
+              <li><Bookmark aria-hidden size={20} /><div><h3>Save a job</h3><p>Enter the company and role. Add a posting link to find it again later.</p></div></li>
+              <li><PenLine aria-hidden size={20} /><div><h3>Prepare your application</h3><p>Collect notes, draft a cover letter, and record the date you apply.</p></div></li>
+              <li><ArrowRight aria-hidden size={20} /><div><h3>Move it forward</h3><p>Update the status as you hear back. Your timeline keeps track of each step.</p></div></li>
+            </ol>
+            <Suspense fallback={null}><HeroAction /></Suspense>
+          </div>
+        </section>
+        <section className="faq home-section" id="faq">
+          <p className="overline">FAQ</p>
+          <h2>Frequently asked questions</h2>
+          {questions.map(([question, answer]) => (
+            <details key={question}>
+              <summary>{question}<ChevronDown size={19} aria-hidden /></summary>
+              <p>{answer}</p>
+            </details>
+          ))}
         </section>
       </main>
-
-      <footer className="border-t border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-zinc-500 sm:px-6 dark:text-zinc-400">
-          <p>Job Tracker · your data stays yours</p>
-          <nav aria-label="Footer" className="flex gap-4">
-            <Link href="/privacy" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-              Privacy
-            </Link>
-          </nav>
-        </div>
+      <footer>
+        <Brand />
+        <Link href="/privacy">Privacy</Link>
+        <a href="#top">Back to top <ArrowUp size={15} aria-hidden /></a>
       </footer>
     </div>
   );
