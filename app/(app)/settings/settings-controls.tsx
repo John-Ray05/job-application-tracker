@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { buttonClass, inputClass, labelClass } from "@/app/components/ui";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { useToast } from "@/app/components/toast";
 import {
@@ -15,9 +16,8 @@ import {
   type DeleteAccountState,
 } from "@/lib/account-actions";
 
-const secondaryButton =
-  "rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
-const dangerButton = "rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-60";
+const secondaryButton = buttonClass("secondary");
+const dangerButton = buttonClass("danger");
 
 function useResultAction() {
   const showToast = useToast();
@@ -156,14 +156,14 @@ export function DeleteAccountForm({ email, usesPassword }: { email: string; uses
         required
         aria-invalid={Boolean(state?.error)}
         aria-describedby={state?.error ? "delete-error" : undefined}
-        className="w-full max-w-sm rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+        className={inputClass(Boolean(state?.error), "max-w-sm")}
       />
       {state?.error && (
         <p id="delete-error" role="alert" className="text-sm text-red-700 dark:text-red-300">
           {state.error}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className={secondaryButton} onClick={() => setOpen(false)} disabled={pending}>
           Cancel
         </button>
@@ -193,7 +193,7 @@ export function ChangePasswordForm() {
         const error = state?.field === field.key ? state.error : undefined;
         return (
           <div key={field.name}>
-            <label htmlFor={field.name} className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label htmlFor={field.name} className={labelClass}>
               {field.label}
             </label>
             <input
@@ -205,7 +205,7 @@ export function ChangePasswordForm() {
               maxLength={field.key === "current" ? 256 : 72}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${field.name}-error` : "hint" in field ? `${field.name}-hint` : undefined}
-              className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 ${error ? "border-red-500" : "border-zinc-300 dark:border-zinc-700"}`}
+              className={inputClass(Boolean(error))}
             />
             {"hint" in field && !error && (
               <p id={`${field.name}-hint`} className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">

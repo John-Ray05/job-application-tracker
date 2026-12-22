@@ -1,21 +1,20 @@
-import Link from "next/link";
+import { Brand, CircuitPattern } from "./brand";
+import { ThemeMenu } from "./appearance";
 
-/** Centered card used by the signed-out account pages (password reset, email confirmation). */
 export function AuthCard({ title, description, children }: { title: string; description?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="auth-shell">
+      <CircuitPattern />
+      <header><Brand /><ThemeMenu /></header>
+      <main id="main" className="auth-card reveal">
         <div className="mb-6">
-          <Link href="/" className="text-xs font-medium uppercase tracking-wider text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300">
-            Job Application Tracker
-          </Link>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{title}</h1>
-          {description && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>}
+          <h1 className="text-[1.8rem] leading-tight font-bold tracking-[-0.045em]">{title}</h1>
+          {description && <p className="mt-2 text-[15px] text-zinc-600 dark:text-zinc-400">{description}</p>}
         </div>
         {children}
-      </div>
+      </main>
     </div>
   );
 }
 
-export const authLinkClass = "font-medium text-zinc-900 underline underline-offset-4 hover:text-zinc-700 dark:text-zinc-100";
+export const authLinkClass = "font-semibold text-[var(--ink)] underline-offset-4 hover:underline";

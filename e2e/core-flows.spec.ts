@@ -102,7 +102,7 @@ test.describe("core flows", () => {
     await expect(page.getByRole("heading", { name: "Backend Engineer" })).toBeVisible();
 
     await page.getByLabel(/Role/).fill("Senior Backend Engineer");
-    await page.getByLabel("Status").selectOption("OFFER");
+    await page.getByLabel("Status", { exact: true }).selectOption("OFFER");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
     await expect(page.getByText(/Applied → Offer/)).toBeVisible();
@@ -117,6 +117,30 @@ test.describe("core flows", () => {
     await expect(page.getByRole("link", { name: "QA Lead" })).toBeHidden();
   });
 
+  test("board moves persist and column actions prefill a new job", async ({ page, isMobile }) => {
+    await registerFreshUser(page);
+    await addApplication(page, "Acme", "Web Developer");
+    await page.getByRole("button", { name: "Board view" }).click();
+    const saved = page.getByRole("region", { name: "Saved", exact: true });
+    const job = page.getByRole("link", { name: "Web Developer" });
+    if (isMobile) {
+      await page.getByLabel("Status for Web Developer at Acme").selectOption("SAVED");
+    } else {
+      await page.getByRole("listitem").filter({ has: job }).dragTo(saved);
+    }
+    await expect(page.getByText("Status updated to Saved.")).toBeVisible();
+    await page.reload();
+    await expect(saved.getByRole("link", { name: "Web Developer" })).toBeVisible();
+    await saved.getByRole("button", { name: "Add to Saved" }).click();
+    const dialog = page.getByRole("dialog", { name: "New application" });
+    await expect(dialog.getByLabel("Status", { exact: true })).toHaveValue("SAVED");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "List view" }).click();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute("aria-pressed", "true");
+    await expect(job).toBeVisible();
+  });
+
   test("settings: export data and delete account", async ({ page }) => {
     await registerFreshUser(page);
     await page.goto("/settings");
@@ -125,7 +149,7 @@ test.describe("core flows", () => {
     expect((await download).suggestedFilename()).toMatch(/job-tracker-export-.*\.json/);
 
     await page.getByRole("button", { name: "Delete account" }).click();
-    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Permanently delete my account" }).click();
     await expect(page.getByText("Your account and all of its data have been deleted.")).toBeVisible();
   });

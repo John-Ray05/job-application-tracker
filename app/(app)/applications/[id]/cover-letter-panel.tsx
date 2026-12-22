@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Copy, Sparkles } from "lucide-react";
+import { buttonClass, inputClass } from "@/app/components/ui";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { useToast } from "@/app/components/toast";
 import { grantAiConsent } from "@/lib/account-actions";
@@ -120,7 +122,7 @@ export function CoverLetterPanel({
             type="button"
             onClick={allowAi}
             disabled={grantingConsent}
-            className="mt-3 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-600 disabled:opacity-60"
+            className={buttonClass("primary", "md", "mt-3")}
           >
             {grantingConsent ? "Saving..." : "Allow and continue"}
           </button>
@@ -165,7 +167,7 @@ export function CoverLetterPanel({
             maxLength={JOB_DESCRIPTION_MAX}
             rows={5}
             placeholder={`Paste the job description here (at least ${JOB_DESCRIPTION_MIN} characters)...`}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+            className={inputClass(false, "leading-6")}
           />
           {draftState?.error && !draftState.letter && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-300">
@@ -174,9 +176,9 @@ export function CoverLetterPanel({
           )}
           <button
             disabled={drafting || jdLength < JOB_DESCRIPTION_MIN || !hasResume}
-            className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-600 disabled:opacity-60"
+            className={buttonClass("primary")}
           >
-            {drafting ? <DraftingLabel /> : letter ? "Redraft cover letter" : "Draft cover letter"}
+            <Sparkles aria-hidden size={16} /> {drafting ? <DraftingLabel /> : letter ? "Redraft cover letter" : "Draft cover letter"}
           </button>
         </form>
       )}
@@ -187,8 +189,8 @@ export function CoverLetterPanel({
             <label htmlFor={`letter-${application.id}`} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
               Draft · edit before sending
             </label>
-            <button type="button" onClick={copyLetter} className="text-xs font-medium text-zinc-700 underline underline-offset-4 dark:text-zinc-300">
-              Copy draft
+            <button type="button" onClick={copyLetter} className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink)] hover:underline">
+              <Copy size={14} aria-hidden /> Copy draft
             </button>
           </div>
           <textarea
@@ -201,7 +203,7 @@ export function CoverLetterPanel({
               setLetter(event.target.value);
             }}
             rows={12}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm leading-6 text-zinc-900 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+            className={inputClass(false, "leading-6")}
           />
           <p className="text-right text-xs text-zinc-500 dark:text-zinc-400">
             {letter.length.toLocaleString("en-US")} / {COVER_LETTER_MAX.toLocaleString("en-US")}

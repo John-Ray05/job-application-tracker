@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 336" width="384" height="336" fill="none">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.15" fill="black" opacity=".34"/>
+    </pattern>
+  </defs>
+  <rect width="384" height="336" fill="url(#grid)"/>
+  <g stroke="black" stroke-linejoin="round" stroke-width="1.2">
+    <path opacity=".55" d="M0 72H48L88 32H121 M0 84H54L81 57
+      M168 0V36L132 72H105 M180 0V42L138 84H96L56 124H0
+      M240 0V60L216 84V129 M300 0V36L336 72H384 M268 0V30L322 84H384
+      M384 124H310L286 100H267 M334 144H298L261 181H204L156 229V249
+      M0 192H40L64 168H132L174 126H124 M0 204H46L70 180H144L192 132V112
+      M384 192H325L300 217V238 M384 204H331L312 223V252L288 276H255
+      M0 276H50L80 246V220 M0 288H56L110 234H126
+      M168 336V304L200 272V248 M180 336V310L204 286H225
+      M240 336V310L302 310L336 276H384 M268 336V325H310L347 288H384
+      M300 336V325 M87 302H116L138 280H168L180 268V244L216 208H253"/>
+    <g stroke-width="1.6">
+      <circle cx="124" cy="32" r="3"/><circle cx="102" cy="72" r="3"/>
+      <circle cx="216" cy="132" r="3"/><circle cx="264" cy="100" r="3"/>
+      <circle cx="156" cy="252" r="3"/><circle cx="121" cy="126" r="3"/>
+      <circle cx="300" cy="241" r="3"/><circle cx="252" cy="276" r="3"/>
+      <circle cx="80" cy="217" r="3"/><circle cx="228" cy="286" r="3"/>
+      <circle cx="84" cy="302" r="3"/><circle cx="256" cy="208" r="3"/>
+    </g>
+    <path stroke-width="1.5" d="M31 36H41M36 31V41 M271 60H281M276 55V65
+      M79 132H89M84 127V137 M247 156H257M252 151V161
+      M355 252H365M360 247V257 M103 276H113M108 271V281"/>
+  </g>
+  <g fill="black">
+    <circle cx="81" cy="57" r="2.6"/><circle cx="334" cy="144" r="2.6"/>
+    <circle cx="126" cy="234" r="2.6"/><circle cx="200" cy="248" r="2.6"/>
+    <rect x="188.5" y="108.5" width="7" height="7" rx="1.5"/>
+    <rect x="333" y="69" width="6" height="6" rx="1.5"/>
+    <rect x="67" y="177" width="6" height="6" rx="1.5"/>
+    <rect x="285" y="273" width="6" height="6" rx="1.5"/>
+  </g>
+</svg>

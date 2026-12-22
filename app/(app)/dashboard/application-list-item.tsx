@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { Archive, ArchiveRestore, ArrowUpRight, CalendarDays, Ellipsis, FolderOpen, MapPin, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
+import { CompanyMark } from "@/app/components/board";
 import Link from "next/link";
 import type { ApplicationStatus } from "@/app/generated/prisma/enums";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
@@ -33,7 +35,7 @@ export type ListItem = {
   deletedAt: string | null;
 };
 
-export function ApplicationListItem({ item, view }: { item: ListItem; view: ListView }) {
+export function ApplicationListItem({ item, view, compact = false }: { item: ListItem; view: ListView; compact?: boolean }) {
   const showToast = useToast();
   const [isPending, startTransition] = useTransition();
   const [status, setOptimisticStatus] = useOptimistic(item.status);
@@ -75,54 +77,44 @@ export function ApplicationListItem({ item, view }: { item: ListItem; view: List
   }
 
   return (
-    <li className={`group relative rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 ${isPending ? "opacity-70" : ""}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {view === "trash" ? (
-              <h3 className="truncate font-semibold text-zinc-900 dark:text-zinc-100">{item.role}</h3>
-            ) : (
-              <h3 className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-                <Link id={`app-${item.id}`} href={`/applications/${item.id}`} className="hover:underline hover:underline-offset-4">
-                  {item.role}
-                </Link>
-              </h3>
+    <div className={compact ? "application-tile" : "application-row"} aria-busy={isPending}>
+      <div className="application-main">
+        <CompanyMark company={item.company} />
+        <div className="min-w-0">
+          <h3 className="truncate text-[15px] font-bold tracking-tight" title={item.role}>
+            {view === "trash" ? item.role : (
+              <Link id={`app-${item.id}`} href={`/applications/${item.id}`} draggable={false} className="hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
+                {item.role}
+              </Link>
             )}
-            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}>{meta.label}</span>
-          </div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            <span className="font-medium text-zinc-800 dark:text-zinc-200">{item.company}</span>
-            {item.location ? ` · ${item.location}` : ""}
-            {item.salary ? ` · ${item.salary}` : ""}
-          </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {view === "trash" && item.deletedAt ? (
-              <>
-                Deleted <LocalDate iso={item.deletedAt} relative /> · removed permanently after 30 days
-              </>
-            ) : item.appliedAt ? (
-              <>
-                Applied <LocalDate iso={item.appliedAt} dateOnly />
-              </>
-            ) : (
-              <>
-                Saved <LocalDate iso={item.createdAt} relative />
-              </>
-            )}
-            {view !== "trash" && (
-              <>
-                {" "}
-                · Updated <LocalDate iso={item.updatedAt} relative />
-              </>
-            )}
-          </p>
+          </h3>
+          <p className="truncate text-sm text-zinc-600 dark:text-zinc-400" title={item.company}>{item.company}</p>
         </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+      </div>
+      <div className="application-meta">
+        {(item.location || item.salary) && (
+          <p className="flex items-center gap-1.5">
+            {item.location && <MapPin size={14} aria-hidden />}
+            <span className="truncate" title={[item.location, item.salary].filter(Boolean).join(" · ")}>{[item.location, item.salary].filter(Boolean).join(" · ")}</span>
+          </p>
+        )}
+        <p className="flex flex-wrap items-center gap-x-1.5">
+          <CalendarDays size={14} aria-hidden />
+          {view === "trash" && item.deletedAt ? (
+            <span>Deleted <LocalDate iso={item.deletedAt} relative /> · kept for 30 days</span>
+          ) : item.appliedAt ? (
+            <span>Applied <LocalDate iso={item.appliedAt} dateOnly /></span>
+          ) : (
+            <span>Saved <LocalDate iso={item.createdAt} relative /></span>
+          )}
+          {view !== "trash" && !compact && <span>· Updated <LocalDate iso={item.updatedAt} relative /></span>}
+        </p>
+      </div>
+      <div className="application-tools">
           {view === "trash" ? (
             <>
               <Button size="sm" disabled={isPending} onClick={() => run(() => restoreFromTrash(item.id), `Restored ${title}.`)}>
-                Restore
+                <RotateCcw size={14} aria-hidden /> Restore
               </Button>
               <Button size="sm" variant="ghost" disabled={isPending} onClick={() => setConfirmDelete(true)} className="text-red-700 dark:text-red-400">
                 Delete forever
@@ -138,7 +130,7 @@ export function ApplicationListItem({ item, view }: { item: ListItem; view: List
                 value={status}
                 disabled={isPending}
                 onChange={(event) => changeStatus(event.target.value as ApplicationStatus)}
-                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-900 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                className={`status-control ${meta.badgeClass}`}
               >
                 {APPLICATION_STATUS_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -149,16 +141,16 @@ export function ApplicationListItem({ item, view }: { item: ListItem; view: List
               <RowMenu
                 label={`More actions for ${title}`}
                 items={[
-                  { label: "Open details", href: `/applications/${item.id}` },
-                  ...(item.jobUrl ? [{ label: "View job posting ↗", href: item.jobUrl, external: true }] : []),
+                  { label: "Open details", Icon: FolderOpen, href: `/applications/${item.id}` },
+                  ...(item.jobUrl ? [{ label: "View job posting", Icon: ArrowUpRight, href: item.jobUrl, external: true }] : []),
                   view === "archived"
-                    ? { label: "Unarchive", onSelect: () => run(() => unarchiveApplication(item.id), `Moved ${title} back to Active.`) }
+                    ? { label: "Unarchive", Icon: ArchiveRestore, onSelect: () => run(() => unarchiveApplication(item.id), `Moved ${title} back to Active.`) }
                     : {
-                        label: "Archive",
+                        label: "Archive", Icon: Archive,
                         onSelect: () => run(() => archiveApplication(item.id), `Archived ${title}.`, () => unarchiveApplication(item.id)),
                       },
                   {
-                    label: "Move to trash",
+                    label: "Move to trash", Icon: Trash2,
                     danger: true,
                     onSelect: () => run(() => moveToTrash(item.id), `Moved ${title} to the trash.`, () => restoreFromTrash(item.id)),
                   },
@@ -166,7 +158,6 @@ export function ApplicationListItem({ item, view }: { item: ListItem; view: List
               />
             </>
           )}
-        </div>
       </div>
 
       <ConfirmDialog
@@ -186,11 +177,11 @@ export function ApplicationListItem({ item, view }: { item: ListItem; view: List
           deleted. This can&apos;t be undone.
         </p>
       </ConfirmDialog>
-    </li>
+    </div>
   );
 }
 
-type MenuItem = { label: string; danger?: boolean } & ({ href: string; external?: boolean } | { onSelect: () => void });
+type MenuItem = { label: string; Icon: LucideIcon; danger?: boolean } & ({ href: string; external?: boolean } | { onSelect: () => void });
 
 /** Small accessible overflow menu: Esc and outside click close it; arrow keys move between items. */
 function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
@@ -224,7 +215,7 @@ function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
   }
 
   const itemClass = (danger?: boolean) =>
-    `block w-full rounded-lg px-3 py-2 text-left text-sm ${
+    `flex items-center gap-2 w-full rounded-lg px-3 py-2 text-left text-sm ${
       danger ? "text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40" : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
     }`;
 
@@ -237,22 +228,22 @@ function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="rounded-lg border border-zinc-200 px-2 py-1 text-sm leading-none text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        className="grid size-9 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
       >
-        <span aria-hidden="true">⋯</span>
+        <Ellipsis size={19} aria-hidden />
       </button>
       {open && (
-        <div role="menu" aria-label={label} className="absolute right-0 z-20 mt-1 w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+        <div role="menu" aria-label={label} className="reveal absolute right-0 z-20 mt-1 w-48 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
           {items.map((menuItem) =>
             "href" in menuItem ? (
               menuItem.external ? (
                 <a key={menuItem.label} role="menuitem" href={menuItem.href} target="_blank" rel="noopener noreferrer" className={itemClass(menuItem.danger)} onClick={() => setOpen(false)}>
-                  {menuItem.label}
+                  <menuItem.Icon size={16} aria-hidden />{menuItem.label}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : (
                 <Link key={menuItem.label} role="menuitem" href={menuItem.href} className={itemClass(menuItem.danger)} onClick={() => setOpen(false)}>
-                  {menuItem.label}
+                  <menuItem.Icon size={16} aria-hidden />{menuItem.label}
                 </Link>
               )
             ) : (
@@ -266,7 +257,7 @@ function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
                   menuItem.onSelect();
                 }}
               >
-                {menuItem.label}
+                <menuItem.Icon size={16} aria-hidden />{menuItem.label}
               </button>
             )
           )}

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Brand } from "@/app/components/brand";
+import { ThemeMenu } from "@/app/components/appearance";
 import { aiInputsMayBeUsedByProvider } from "@/lib/ai-disclosure";
 
 export const metadata = { title: "Privacy · Job Tracker" };
@@ -9,12 +10,13 @@ export const metadata = { title: "Privacy · Job Tracker" };
  */
 export default function PrivacyPage() {
   return (
-    <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 py-12 sm:px-6">
-      <Link href="/" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">
-        ← Job Tracker
-      </Link>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">How we handle your data</h1>
-      <div className="mt-6 space-y-6 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+    <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 py-7 sm:px-6">
+      <header className="mb-8 flex items-center justify-between">
+        <Brand />
+        <ThemeMenu />
+      </header>
+      <h1 className="mt-4 text-3xl font-bold tracking-[-0.045em] text-zinc-900 dark:text-zinc-100">How we handle your data</h1>
+      <div className="surface mt-6 space-y-6 text-[15px] leading-6 text-zinc-700 dark:text-zinc-300">
         <section>
           <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">What we store</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">

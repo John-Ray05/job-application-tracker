@@ -1,3 +1,4 @@
+import { BriefcaseBusiness, Send, MessageCircleReply, Trophy, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ApplicationStatus } from "@/app/generated/prisma/enums";
 import { APPLICATION_STATUS_OPTIONS } from "@/lib/application-status";
@@ -5,7 +6,7 @@ import type { DashboardMetrics } from "@/lib/applications";
 
 /** Bar segment colours per status, matching the badge hues. */
 const SEGMENT: Record<ApplicationStatus, string> = {
-  SAVED: "bg-zinc-400 dark:bg-zinc-500",
+  SAVED: "bg-violet-500",
   APPLIED: "bg-blue-500",
   INTERVIEWING: "bg-amber-500",
   OFFER: "bg-emerald-500",
@@ -22,32 +23,33 @@ export function Metrics({ metrics, activeStatus }: { metrics: DashboardMetrics; 
       </h2>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Active" value={active.toLocaleString()} />
-        <Stat label="Applied this week" value={metrics.appliedThisWeek.toLocaleString()} />
+        <Stat Icon={BriefcaseBusiness} color="var(--ink)" label="Active" value={active.toLocaleString()} />
+        <Stat Icon={Send} color="#337ee1" label="Applied this week" value={metrics.appliedThisWeek.toLocaleString()} />
         <Stat
-          label="Response rate"
+          Icon={MessageCircleReply} color="#c37809" label="Response rate"
           value={metrics.responseRate === null ? "—" : `${Math.round(metrics.responseRate * 100)}%`}
           hint="Share of sent applications that reached an interview, offer, or rejection."
         />
-        <Stat label="Offers" value={byStatus.OFFER.toLocaleString()} />
+        <Stat Icon={Trophy} color="#089b70" label="Offers" value={byStatus.OFFER.toLocaleString()} />
       </div>
 
       {active > 0 && (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800" aria-hidden="true">
+        <div className="pipeline">
+          <div className="pipeline-bar flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800" aria-hidden="true">
             {APPLICATION_STATUS_OPTIONS.map((option) =>
               byStatus[option.value] > 0 ? (
                 <div key={option.value} className={SEGMENT[option.value]} style={{ width: `${(byStatus[option.value] / active) * 100}%` }} />
               ) : null
             )}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Filter by status">
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Filter by status">
             {APPLICATION_STATUS_OPTIONS.map((option) => {
               const selected = activeStatus === option.value;
               return (
                 <li key={option.value}>
                   <Link
                     href={selected ? "/dashboard" : `/dashboard?status=${option.value}`}
+                    scroll={false}
                     aria-current={selected ? "true" : undefined}
                     className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition ${
                       selected
@@ -69,11 +71,17 @@ export function Metrics({ metrics, activeStatus }: { metrics: DashboardMetrics; 
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint, Icon, color }: {
+  label: string; value: string; hint?: string; Icon: LucideIcon; color: string;
+}) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" title={hint}>
-      <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{value}</p>
+    <div className="stat" title={hint}>
+      <span className="stat-icon" style={{ color }}><Icon size={21} aria-hidden /></span>
+      <div>
+        <p>{label}</p>
+        <strong>{value}</strong>
+        {hint && <span className="sr-only">{hint}</span>}
+      </div>
     </div>
   );
 }

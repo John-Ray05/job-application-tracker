@@ -1,3 +1,5 @@
+import { Download, Database, FileText, Palette, ShieldCheck, Sparkles, UserRoundMinus } from "lucide-react";
+import { AppearanceControls } from "@/app/components/appearance";
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -10,14 +12,15 @@ import { ResumeImport } from "./resume-import";
 import { AiConsentControls, ChangePasswordForm, DeleteAccountForm, ResumeControls, SignOutEverywhereControl } from "./settings-controls";
 
 function Section({ id, title, description, children, danger = false }: { id: string; title: string; description?: string; children: ReactNode; danger?: boolean }) {
+  const Icon = SECTIONS.find(section => section.id === id)?.Icon;
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={`scroll-mt-20 rounded-2xl border bg-white p-6 shadow-sm dark:bg-zinc-900 ${danger ? "border-red-200 dark:border-red-900/60" : "border-zinc-200 dark:border-zinc-800"}`}
+      className={`surface scroll-mt-20 ${danger ? "border-red-200 dark:border-red-900/60" : "border-zinc-200 dark:border-zinc-800"}`}
     >
-      <h2 id={`${id}-title`} className={`text-lg font-semibold ${danger ? "text-red-700 dark:text-red-300" : "text-zinc-900 dark:text-zinc-100"}`}>
-        {title}
+      <h2 id={`${id}-title`} className={`section-heading ${danger ? "text-red-700 dark:text-red-300" : "text-zinc-900 dark:text-zinc-100"}`}>
+        {Icon && <Icon size={20} aria-hidden />} {title}
       </h2>
       {description && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>}
       <div className="mt-4 space-y-4">{children}</div>
@@ -26,11 +29,12 @@ function Section({ id, title, description, children, danger = false }: { id: str
 }
 
 const SECTIONS = [
-  { id: "resume", label: "Resume" },
-  { id: "ai", label: "AI cover letters" },
-  { id: "security", label: "Password & sessions" },
-  { id: "data", label: "Your data" },
-  { id: "delete", label: "Delete account" },
+  { id: "appearance", label: "Appearance", Icon: Palette },
+  { id: "resume", label: "Resume", Icon: FileText },
+  { id: "ai", label: "AI cover letters", Icon: Sparkles },
+  { id: "security", label: "Password & sessions", Icon: ShieldCheck },
+  { id: "data", label: "Your data", Icon: Database },
+  { id: "delete", label: "Delete account", Icon: UserRoundMinus },
 ];
 
 async function SettingsContent() {
@@ -54,23 +58,27 @@ async function SettingsContent() {
   const usesPassword = Boolean(user.passwordHash);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <div className="reveal mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <PageHeader title="Settings" description={`${user.name ? `${user.name} · ` : ""}${user.email}`} />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
           <ul className="sticky top-20 space-y-1 text-sm">
             {SECTIONS.map((section) => (
               <li key={section.id}>
-                <a href={`#${section.id}`} className="block rounded-lg px-3 py-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
-                  {section.label}
+                <a href={`#${section.id}`} className="flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
+                  <section.Icon size={17} aria-hidden /> {section.label}
                 </a>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="max-w-3xl space-y-6">
+        <div className="min-w-0 max-w-3xl space-y-6">
+          <Section id="appearance" title="Appearance" description="Choose a theme for this browser. Custom lets you pick a background and accent color.">
+            <AppearanceControls />
+          </Section>
+
           <Section id="resume" title="Resume" description="Used only to draft cover letters.">
             <ResumeControls fileName={user.resumeFileName} />
             <ResumeImport hasResume={Boolean(user.resumeFileName)} />
@@ -101,7 +109,7 @@ async function SettingsContent() {
 
           <Section id="data" title="Your data" description="Download everything stored in your account as a JSON file.">
             <a href="/api/account/export" download className={buttonClass("secondary")}>
-              Download my data
+              <Download size={16} aria-hidden /> Download my data
             </a>
           </Section>
 

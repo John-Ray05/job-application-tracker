@@ -1,3 +1,4 @@
+import { ArrowUpRight, CalendarDays, ChevronRight, ClipboardList, History, Sparkles } from "lucide-react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -34,7 +35,7 @@ async function DetailContent({ params }: { params: Params }) {
   const archived = Boolean(application.archivedAt);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="reveal mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
         eyebrow={
           <nav aria-label="Breadcrumb">
@@ -44,7 +45,7 @@ async function DetailContent({ params }: { params: Params }) {
                   Applications
                 </Link>
               </li>
-              <li aria-hidden="true">/</li>
+              <li aria-hidden="true"><ChevronRight size={13} /></li>
               <li aria-current="page" className="truncate">
                 {application.company}
               </li>
@@ -69,10 +70,10 @@ async function DetailContent({ params }: { params: Params }) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card aria-labelledby="edit-title">
-            <h2 id="edit-title" className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              Details
+            <h2 id="edit-title" className="section-heading mb-5">
+              <ClipboardList size={20} aria-hidden /> Details
             </h2>
             {deleted ? (
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -99,8 +100,8 @@ async function DetailContent({ params }: { params: Params }) {
 
           {!deleted && (
             <Card aria-labelledby="letter-title">
-              <h2 id="letter-title" className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                AI cover letter
+              <h2 id="letter-title" className="section-heading mb-2">
+                <Sparkles size={20} aria-hidden /> AI cover letter
               </h2>
               <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">Paste the job description to draft a letter based on your resume.</p>
               <CoverLetterPanel
@@ -116,8 +117,8 @@ async function DetailContent({ params }: { params: Params }) {
 
         <aside className="space-y-6">
           <Card aria-labelledby="timeline-title" className="p-5">
-            <h2 id="timeline-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Timeline
+            <h2 id="timeline-title" className="section-heading">
+              <History size={19} aria-hidden /> Timeline
             </h2>
             <ol className="mt-4 space-y-4 border-l border-zinc-200 pl-4 dark:border-zinc-800">
               {application.statusChanges.map((change) => {
@@ -146,6 +147,7 @@ async function DetailContent({ params }: { params: Params }) {
           </Card>
 
           <Card className="p-5">
+            <h2 className="section-heading mb-4"><CalendarDays size={19} aria-hidden /> Key dates</h2>
             <dl className="space-y-3 text-sm">
               <Item label="Date applied" value={application.appliedAt ? <LocalDate iso={application.appliedAt.toISOString()} dateOnly /> : "Not yet"} />
               <Item label="Added" value={<LocalDate iso={application.createdAt.toISOString()} />} />
@@ -154,8 +156,8 @@ async function DetailContent({ params }: { params: Params }) {
                 <Item
                   label="Job posting"
                   value={
-                    <a href={application.jobUrl} target="_blank" rel="noopener noreferrer" className="break-all text-brand-700 underline underline-offset-2 dark:text-brand-100">
-                      Open posting<span className="sr-only"> (opens in a new tab)</span> ↗
+                    <a href={application.jobUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 break-all text-brand-700 underline underline-offset-2 dark:text-brand-100">
+                      Open posting<span className="sr-only"> (opens in a new tab)</span> <ArrowUpRight aria-hidden size={15} />
                     </a>
                   }
                 />
